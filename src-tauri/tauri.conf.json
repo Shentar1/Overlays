@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../../",
     "devUrl": "http://localhost:27227/kljejgsrbkijgbjhkjdflhgblkjadhfkglhdfkgfhlzfkhgdlzg",
-    "beforeDevCommand": "npm run start",
+    "beforeDevCommand": "npm run build:sidecar && npm run start",
     "beforeBuildCommand": "npm run start"
   },
   "app": {
