@@ -51,3 +51,4 @@ Thumbs.db
 *.sw?
 # Sidecar binaries (compiled at build time)
 src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
