@@ -164,7 +164,7 @@ document.onreadystatechange = async ()=>{
         document.getElementById('GlobalSettings').onclick = openGlobalSettings;
         settingsFrame = document.getElementById('settingsFrame');
         window.addEventListener('message',async (message)=>{
-            if(message.origin === "http://localhost:" + globalSettings.port)
+            if(message.origin === "http://127.0.0.1:" + globalSettings.port)
             {
               const data = message.data;
               const existingWindow = await WebviewWindow.getByLabel(data.name);
@@ -226,31 +226,31 @@ async function updateSettings(name, key, newValue) {
   updateOverlay(name);
 }
 async function postMessageToFrame(content){
-  settingsFrame.contentWindow.postMessage(await content,"http://localhost:" + globalSettings.port);
+  settingsFrame.contentWindow.postMessage(await content,"http://127.0.0.1:" + globalSettings.port);
 }
 
 async function openFuelCalculatorSettings(){
-    var fuelUrl =  "http://localhost:" + globalSettings.port + "/html/fuelCalculatorSettings.html";
+    var fuelUrl =  "http://127.0.0.1:" + globalSettings.port + "/html/fuelCalculatorSettings.html";
     settingsFrame.src = fuelUrl;
 }
 async function openRelativeSettings(){
-    settingsFrame.src = "http://localhost:" + globalSettings.port +"/html/relativeSettings.html";
+    settingsFrame.src = "http://127.0.0.1:" + globalSettings.port +"/html/relativeSettings.html";
 }
 async function openInputDisplaySettings(){
-    settingsFrame.src = "http://localhost:" + globalSettings.port +'/html/inputDisplaySettings.html';
+    settingsFrame.src = "http://127.0.0.1:" + globalSettings.port +'/html/inputDisplaySettings.html';
 }
 async function openInputTelemertySettings(){
-    settingsFrame.src = "http://localhost:" + globalSettings.port +'/html/inputTelemetrySettings.html'
+    settingsFrame.src = "http://127.0.0.1:" + globalSettings.port +'/html/inputTelemetrySettings.html'
 }
 async function openStandingsSettings(){
-    settingsFrame.src = "http://localhost:" + globalSettings.port +'/html/standingsSettings.html'
+    settingsFrame.src = "http://127.0.0.1:" + globalSettings.port +'/html/standingsSettings.html'
 }
 async function openGlobalSettings(){
-    settingsFrame.src = "http://localhost:" + globalSettings.port +'/html/globalSettings.html'
+    settingsFrame.src = "http://127.0.0.1:" + globalSettings.port +'/html/globalSettings.html'
 }
 async function openOverlay(name) {
   var settings = {
-    url:'http://localhost:' + globalSettings.port + "/" +name,
+    url:'http://127.0.0.1:' + globalSettings.port + "/" +name,
     transparent: true,
     decorations: false,
     focus:false,

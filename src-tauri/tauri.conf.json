@@ -4,10 +4,9 @@
   "version": "0.7.0",
   "identifier": "Overlays",
   "build": {
-    "frontendDist": "../../",
-    "devUrl": "http://localhost:27227/kljejgsrbkijgbjhkjdflhgblkjadhfkglhdfkgfhlzfkhgdlzg",
-    "beforeDevCommand": "npm run build:sidecar && npm run start",
-    "beforeBuildCommand": "npm run start"
+    "frontendDist": "../loader/",
+    "beforeDevCommand": "npm run build:sidecar",
+    "beforeBuildCommand": "npm run build:sidecar"
   },
   "app": {
     "withGlobalTauri": true,

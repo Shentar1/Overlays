@@ -3,7 +3,6 @@
     <head>
         <title>Input Telemetry Settings</title>
         <link rel="stylesheet" href="../stylesheets/style.css">
-        <script src ="../socket.io/socket.io.js"></script>
     </head>
     <body>
         <div class="preview">
@@ -50,7 +49,7 @@
     linkDiv = document.getElementById("link");
                 linkDiv.textContent = window.location.origin + "/InputTelemetry";
     window.addEventListener("message", (message)=>{
-        if(message.origin.includes("http://localhost:")){
+        if(message.origin.includes("http://127.0.0.1:")){
             switch(message.data.type){
                 case "UPDATE_SETTINGS":
                     let settings = message.data.settings;
@@ -77,7 +76,7 @@
             name:windowName,
             key:'enabled'
         }
-        window.parent.postMessage(content,'http://localhost:' + port);
+        window.parent.postMessage(content,'http://127.0.0.1:' + port);
     }
     lockInputTelemetryOverlayButton.onclick = ()=> {
         let content = {
@@ -85,7 +84,7 @@
             name: windowName,
             key:"locked"
         }
-        window.parent.postMessage(content, "http://localhost:"+port);
+        window.parent.postMessage(content, "http://127.0.0.1:"+port);
     }
     zoomSlider.oninput = ()=>{
     zoomSlider.previousElementSibling.innerHTML = 'Scale: ' + zoomSlider.value;
@@ -96,7 +95,7 @@
         key:"zoom",
         value:zoomSlider.value
     }
-    window.parent.postMessage(content,"http://localhost:"+port);
+    window.parent.postMessage(content,"http://127.0.0.1:"+port);
     }
     timeSlider.oninput = ()=>{
     timeSlider.previousElementSibling.innerHTML = 'Duration: ' + timeSlider.value + "s";
@@ -107,6 +106,6 @@
         key:"time",
         value:timeSlider.value
     }
-    window.parent.postMessage(content,"http://localhost:"+port);
+    window.parent.postMessage(content,"http://127.0.0.1:"+port);
     }
 </script>

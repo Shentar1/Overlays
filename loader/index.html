@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<body style="background:#111;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
+  <p>Starting server...</p>
+  <script>
+    const url = "http://127.0.0.1:27227/kljejgsrbkijgbjhkjdflhgblkjadhfkglhdfkgfhlzfkhgdlzg";
+    const check = setInterval(async () => {
+      try {
+        const res = await fetch(url, {mode:"no-cors", cache:"no-store"});
+        console.log(res);
+        if(res){
+          clearInterval(check);
+          window.location.replace(url);
+        }
+      }catch(e){
+        
+      }
+    }, 200);
+  </script>
+</body>
+</html>

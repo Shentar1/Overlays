@@ -5,6 +5,9 @@
   "windows": [
     "main"
   ],
+  "remote":{
+    "urls": ["http://127.0.0.1:*"]
+  },
   "permissions": [
     "core:default",
     "shell:default",    
@@ -17,12 +20,18 @@
     "core:window:allow-set-size",
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-ignore-cursor-events",
-    "shell:allow-spawn",
     "fs:default",
     "fs:allow-exists",
     "fs:allow-mkdir",
     "fs:allow-read-text-file",
     "fs:allow-write-text-file",
+    { 
+      "identifier":"shell:allow-spawn",
+      "allow": [{
+        "name": "binaries/telemetry-server",
+        "sidecar": true
+      }]
+    },
     {
       "identifier":"fs:scope",
       "allow": [{"path":"$APPDATA/*"}]

@@ -2,7 +2,8 @@ doctype html
 html
   head
     link(rel='stylesheet', href='/stylesheets/style.css')
-    script(src='/socket.io/socket.io.js')
-    script var socket=io();
+    script(src='/javascripts/socket.io.min.js')
+    script.
+      const socket=io(window.location.origin,{transport:["websocket"]});
   body
     block content

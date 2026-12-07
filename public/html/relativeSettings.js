@@ -32,7 +32,7 @@ document.onreadystatechange = ()=>{
         linkDiv = document.getElementById("link");
         linkDiv.textContent = window.location.origin + "/Relative";
         window.addEventListener("message", (message)=>{
-            if(message.origin.includes("http://localhost:")){
+            if(message.origin.includes("http://127.0.0.1:")){
                 switch(message.data.type){
                     case "UPDATE_SETTINGS":
                         let settings = message.data.settings;
@@ -84,7 +84,7 @@ document.onreadystatechange = ()=>{
                 name:windowName,
                 key:'enabled'
             }
-            window.parent.postMessage(content,'http://localhost:' + port);
+            window.parent.postMessage(content,'http://127.0.0.1:' + port);
         }
         lockRelativeOverlayButton.onclick = ()=> {
             let content = {
@@ -92,7 +92,7 @@ document.onreadystatechange = ()=>{
                 name: windowName,
                 key:"locked"
             }
-            window.parent.postMessage(content, "http://localhost:"+port);
+            window.parent.postMessage(content, "http://127.0.0.1:"+port);
         }
         zoomSlider.oninput = ()=>{
             zoomSlider.previousElementSibling.innerHTML = 'Scale: ' + zoomSlider.value;
@@ -103,7 +103,7 @@ document.onreadystatechange = ()=>{
                 key:"zoom",
                 value:zoomSlider.value
             }
-            window.parent.postMessage(content,"http://localhost:"+port);
+            window.parent.postMessage(content,"http://127.0.0.1:"+port);
         }
     }
 }
@@ -117,7 +117,7 @@ function changeCarCount(){
         key:"rowsAhead",
         value:ahead
     }
-    window.parent.postMessage(content,"http://localhost:"+port)
+    window.parent.postMessage(content,"http://127.0.0.1:"+port)
     content =
     {
         type:"SETTINGS_CHANGED",
@@ -125,7 +125,7 @@ function changeCarCount(){
         key:"rowsBehind",
         value:behind
     }
-    window.parent.postMessage(content,"http://localhost:"+port)
+    window.parent.postMessage(content,"http://127.0.0.1:"+port)
 }
 function sliderChanged(element){
     let key;
@@ -147,7 +147,7 @@ function sliderChanged(element){
         key:key,
         value:element.checked
     }
-    window.parent.postMessage(content,"http://localhost:"+port)
+    window.parent.postMessage(content,"http://127.0.0.1:"+port)
 }
 function selectChanged(element){
     var content =
@@ -157,5 +157,5 @@ function selectChanged(element){
         key:element.id,
         value:element.value
     }
-    window.parent.postMessage(content,"http://localhost:"+port)
+    window.parent.postMessage(content,"http://127.0.0.1:"+port)
 }

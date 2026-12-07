@@ -12,14 +12,31 @@ const relativeRouter = require('./routes/relative');
 const inputDisplayRouter = require('./routes/inputDisplay');
 const inputTelemetryRouter = require('./routes/inputTelemetry');
 const standingsRouter = require('./routes/standings');
-const iRacingTelemetry = require('./iRacingTelemetry');
+//const iRacingTelemetry = require('./iRacingTelemetry');
+const LOCAL_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1',"localhost"]);
+
+function requireLocalClient(req, res, next) {
+  // 1. Check the actual TCP socket IP of the incoming connection
+  const remoteIp = req.socket?.remoteAddress || '';
+  const isLocalIp = LOCAL_IPS.has(remoteIp);
+
+  // 2. Also ensure the Host header isn't pointing to a LAN IP (blocks DNS rebinding)
+  const host = req.hostname;
+  const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+
+  if (!isLocalIp || !isLocalHost) {
+    return res.status(404).send('Page Not Found');
+  }
+
+  next();
+}
 
 const app = express();
+app.disable("view cache");
 const server = http.createServer(app);
 const io = new Server(server);
 //define paths for use in file creation
 var appDataPath = process.env.APPDATA || (process.platform == 'darwin' ? process.env.HOME + '/Library/Preferences' : process.env.HOME + "/.local/share")
-var settingsPath = path.join(appDataPath, '/iRacingOverlays/Settings')
 var logsPath = path.join(appDataPath,'/iRacingOverlays/logs');
 
 io.on('connection',(socket)=>{
@@ -87,13 +104,13 @@ io.on('disconnect',(socket)=>{
   clearInterval(visibilityInterval);
 });
 
-server.listen(globalSettings.port || 3000).on('error', errorHandler);
+server.listen(27227).on('error', errorHandler);
 function errorHandler(err){
   if(err.code == 'EADDRINUSE'){
-    console.log('Port in Use');
-    globalSettings.port = parseInt(globalSettings.port) + 1;
-    server.close();
-    server.listen(globalSettings.port);
+    console.log(err);
+    //globalSettings.port = parseInt(globalSettings.port) + 1;
+    //server.close();
+    //server.listen(globalSettings.port);
   }else{
     console.log(err);
   }
@@ -115,7 +132,6 @@ app.use('/relative', relativeRouter)
 app.use('/inputDisplay',inputDisplayRouter);
 app.use('/inputTelemetry',inputTelemetryRouter);
 app.use('/standings',standingsRouter);
-app.use('/trackMap',trackMapRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
@@ -136,6 +152,3 @@ process.on('close',()=>{
   console.log('SIGTERM recieved.')
 })
 module.exports = app;
-module.exports.writeFile = writeFile;
-module.exports.globalSettings = globalSettings;
-module.exports.settingsPath = settingsPath;
