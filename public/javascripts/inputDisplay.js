@@ -1,11 +1,46 @@
+const {getCurrentWindow, Window} = window.__TAURI__.window;
 var throttle = 0;
 var brake = 0 ;
 var clutch = 0;
 var steering = 0;
 var speed = 0;
 var gear = 0;
-document.onreadystatechange = ()=>{
+var zoom;
+var windowName = "InputDisplay";
+document.onreadystatechange = async ()=>{
     if(document.readyState == 'complete'){
+        var dragTimer;
+        const mainWindow = await Window.getByLabel("main")
+        const currentWindow = await getCurrentWindow();
+        getCurrentWindow().onMoved((position) =>{
+        clearTimeout(dragTimer);
+        dragTimer = setTimeout(async()=>{
+            let content =
+            {
+                name:windowName,
+                key:"x",
+                value:position.payload.x
+            };
+            currentWindow.emitTo("main", "SETTINGS_CHANGED",content);
+            content = {
+                name:windowName,
+                key:"y",
+                value:position.payload.y
+            }
+            currentWindow.emitTo("main", "SETTINGS_CHANGED", content);
+            }, 400);
+        })
+        document.addEventListener("mousedown", (e)=>{
+            e.preventDefault();
+            if(e.button === 0){
+                getCurrentWindow().startDragging();
+            }
+        })
+        currentWindow.listen("OVERLAY_SETTINGS", async (event)=>{
+            let settings = event.payload.settings;
+            zoom = settings.zoom
+        });
+        currentWindow.emitTo("main", "OVERLAY_READY",windowName);
         var trace1 = {
             y: [clutch, brake, throttle],
             marker:{

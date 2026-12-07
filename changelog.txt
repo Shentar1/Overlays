@@ -97,7 +97,9 @@
         Refactored how data is transmitted to the overlays to reduce load when using multiple instances of one overlay
     FUEL CALCULATOR
         improved partial lap detection
-
+0.7.0
+    GENERAL
+        Total rebuild using Tauri instead of Electron. Standardized the flow of reading, writing, and inter-process communication of settings. Report breaking changes.
 To Install:
 Run the executable File. The Installer defaults to a "per user" configuration
 

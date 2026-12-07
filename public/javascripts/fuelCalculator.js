@@ -1,44 +1,69 @@
-
-document.onreadystatechange = ()=>{
+const {getCurrentWindow, Window} = window.__TAURI__.window;
+let windowName = "FuelCalculator"
+document.onreadystatechange = async ()=>{
     if(document.readyState == 'complete'){
-        var table = document.getElementById('fuelTable');
-        setInterval(()=> {
-            socket.emit("requestFuelData");
-        }, 1000/60);
-        socket.emit('getFuelCalculatorSettings',(settings)=>{
-            var header1 = document.getElementById('header1');
-            var header2 = document.getElementById('header2');
-            var header3 = document.getElementById('header3');
-            var footer1 = document.getElementById('footer1');
-            var footer2 = document.getElementById('footer2');
-            var footer3 = document.getElementById('footer3');
-            if(settings!=undefined){
-                if(settings.header1 != "-none-"){
-                    header1.style.display = 'table-cell';
-                    header1.innerHTML = settings.header1
-                }
-                if(settings.header2 != "-none-"){
-                    header2.style.display = 'table-cell';
-                    header2.innerHTML = settings.header2;
-                }
-                if(settings.header3 != "-none-"){
-                    header3.style.display = 'table-cell';
-                    header3.innerHTML = settings.header3
-                }
-                if(settings.footer1 != "-none-"){
-                    footer1.style.display = 'table-cell';
-                    footer1.innerHTML = settings.footer1;
-                }
-                if(settings.footer2 != "-none-"){
-                    footer2.style.display = 'table-cell';
-                    footer2.innerHTML = settings.footer2
-                }
-                if(settings.footer3 != "-none-"){
-                    footer3.style.display = 'table-cell';
-                    footer3.innerHTML = settings.footer3
-                }   
+        var dragTimer;
+        const currentWindow = await getCurrentWindow();
+        var header1 = document.getElementById('header1');
+        var header2 = document.getElementById('header2');
+        var header3 = document.getElementById('header3');
+        var footer1 = document.getElementById('footer1');
+        var footer2 = document.getElementById('footer2');
+        var footer3 = document.getElementById('footer3');
+        currentWindow.onMoved((position) =>{
+            clearTimeout(dragTimer);
+            dragTimer = setTimeout(async()=>{
+            let content =
+            {
+                name:windowName,
+                key:"x",
+                value:position.payload.x
+            };
+            currentWindow.emitTo("main", "SETTINGS_CHANGED",content);
+            content = {
+                name:windowName,
+                key:"y",
+                value:position.payload.y
+            }
+            currentWindow.emitTo("main","SETTINGS_CHANGED", content);
+            }, 400);
+        })
+        document.addEventListener("mousedown", (e)=>{
+            e.preventDefault();
+            if(e.button === 0){
+                getCurrentWindow().startDragging();
             }
         })
+        currentWindow.listen("OVERLAY_SETTINGS", async (event)=>{
+            let settings = event.payload.settings;
+            zoom = settings.zoom
+            if(settings.header1 != "-none-"){
+                header1.style.display = 'table-cell';
+                header1.innerHTML = settings.header1
+            }
+            if(settings.header2 != "-none-"){
+                header2.style.display = 'table-cell';
+                header2.innerHTML = settings.header2;
+            }
+            if(settings.header3 != "-none-"){
+                header3.style.display = 'table-cell';
+                header3.innerHTML = settings.header3
+            }
+            if(settings.footer1 != "-none-"){
+                footer1.style.display = 'table-cell';
+                footer1.innerHTML = settings.footer1;
+            }
+            if(settings.footer2 != "-none-"){
+                footer2.style.display = 'table-cell';
+                footer2.innerHTML = settings.footer2
+            }
+            if(settings.footer3 != "-none-"){
+                footer3.style.display = 'table-cell';
+                footer3.innerHTML = settings.footer3
+            }
+        })
+
+        currentWindow.emitTo("main", "OVERLAY_READY",windowName);
         socket.on('sentFuelCalculatorHeaderData',(header1,header2,header3,footer1,footer2,footer3)=>{
             var a = new Array()
             a.push([document.getElementById('header1'),header1])
@@ -75,13 +100,5 @@ document.onreadystatechange = ()=>{
             document.getElementById('minFuelPerLap').innerHTML = '0'.toFixed(2);
             document.getElementById('minFuelToAdd').innerHTML = '0'.toFixed(2);
         });
-        socket.on('fuelCalculatorSelectChangedDiv',(value,id)=>{
-            if(value !='-none-'){
-                document.getElementById(id).style.display = 'table-cell';
-                document.getElementById(id).innerHTML = value;
-            }else{
-                document.getElementById(id).style.display = 'none';
-            }
-        })
     }
 }

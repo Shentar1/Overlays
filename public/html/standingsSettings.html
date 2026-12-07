@@ -17,10 +17,10 @@
                 <tbody>
                     <tr>
                         <td>
-                            <button id="toggleStandings" class="toggleButton">Toggle Overlay</button>
+                            <button id="toggleStandingsOverlay" class="toggleButton">Toggle Overlay</button>
                         </td>
                         <td>
-                            <button type="button" id="lockStandings" class="toggleButton">Lock Overlay</button>
+                            <button type="button" id="lockStandingsOverlay" class="toggleButton">Lock Overlay</button>
                         </td>
                         <td class="zoomslidecontainer">
                             <label for="zoomRange" style="text-align: left; width:80px; display:inline-block; padding-left: 10px">Scale: 10</label>
@@ -60,53 +60,99 @@
         </div>
     </body>
     <script>
-        
-    var socket = io(); 
-    socket.emit('getStandingsOverlayStatus',(callback)=>{
-        if(callback.enabled){
-            document.getElementById('toggleStandings').style.backgroundColor='#00B7FF'
-        }
-        if(callback.locked){
-            document.getElementById('lockStandings').style.backgroundColor='#00B7FF'
-        }
-        document.getElementById('zoomRange').value = callback.zoom;
-        document.getElementById('zoomRange').previousElementSibling.innerHTML = 'Scale: ' + callback.zoom;
-        document.getElementById('showTyres').checked = callback.showTyres;
-        document.getElementById('showBranding').checked = callback.showCarBrand;
-        document.getElementById('show_iRating').checked = callback.show_iRating;
-        document.getElementById("link").innerHTML = "localhost:"+callback.port+"/standings";
-    });
-    document.getElementById('toggleStandings').onclick = ()=>{
-        socket.emit('toggleStandings',(callback)=>{
-            var button = document.getElementById('toggleStandings')
-            if(callback.enabled){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
+        let openStandingsOverlayButton;
+        let lockStandingsOverlayButton;
+        let port;
+        let zoomSlider;
+        let showiRatingSlider;
+        let showTyresSlider;
+        let showBrandingSlider;
+        let windowName = "Standings"
+        document.onreadystatechange = ()=>{
+            if(document.readyState == "complete"){  
+                openStandingsOverlayButton = document.getElementById("toggleStandingsOverlay");
+                lockStandingsOverlayButton = document.getElementById("lockStandingsOverlay");
+                zoomSlider = document.getElementById("zoomRange");
+                showBrandingSlider = document.getElementById('showBranding');
+                showTyresSlider = document.getElementById('showTyres')
+                showiRatingSlider = document.getElementById("show_iRating");
+                linkDiv = document.getElementById("link");
+                linkDiv.textContent = window.location.origin + "/Standings";
+                window.addEventListener("message", (message)=>{
+                    if(message.origin.includes("http://localhost:")){
+                        switch(message.data.type){
+                            case "UPDATE_SETTINGS":
+                                let settings = message.data.settings;
+                                port = message.data.port
+                                if(settings.enabled){
+                                    openStandingsOverlayButton.style.backgroundColor='#00B7FF';
+                                }else{
+                                    openStandingsOverlayButton.style.backgroundColor='#111'
+                                }
+                                if(settings.locked){
+                                    lockStandingsOverlayButton.style.backgroundColor='#00B7FF';
+                                }else{
+                                    lockStandingsOverlayButton.style.backgroundColor="#111";
+                                }
+                                showBrandingSlider.checked = settings.showCarBrand;
+                                showTyresSlider.checked = settings.showTyres;
+                                showiRatingSlider.checked = settings.show_iRating;
+                                zoomSlider.value = settings.zoom;
+                                break;
+                            }
+                        }
+                    })
+                window.parent.postMessage({type:"SETTINGS_READY",name:windowName},"*")
+                openStandingsOverlayButton.onclick = ()=>{
+                    let content = {
+                        type:'TOGGLE_OVERLAY',
+                        name:windowName,
+                        key:'enabled'
+                    }
+                    window.parent.postMessage(content,'http://localhost:' + port);
+                }
+                lockStandingsOverlayButton.onclick = ()=> {
+                    let content = {
+                        type:"LOCK_OVERLAY",
+                        name: windowName,
+                        key:"locked"
+                    }
+                    window.parent.postMessage(content, "http://localhost:"+port);
+                }
+                zoomSlider.oninput = ()=>{
+                    zoomSlider.previousElementSibling.innerHTML = 'Scale: ' + zoomSlider.value;
+                    var content =
+                    {
+                        type:"SETTINGS_CHANGED",
+                        name:windowName,
+                        key:"zoom",
+                        value:zoomSlider.value
+                    }
+                    window.parent.postMessage(content,"http://localhost:"+port);
+                }
             }
-        });
-    }
-    document.getElementById('zoomRange').oninput = ()=>{
-        document.getElementById('zoomRange').previousElementSibling.innerHTML = 'Scale: ' + zoomRange.value;
-        socket.emit('standingsZoomChanged',document.getElementById('zoomRange').value)
-    }
-    document.getElementById('lockStandings').onclick = ()=> {
-        socket.emit("lockStandings",(callback)=>{
-            var button = document.getElementById('lockStandings')
-            if(callback.locked){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
+        }
+        function sliderChanged(element){
+            let key;
+            switch(element.id){
+                case "showBranding":
+                    key = "showCarBrand";
+                    break;
+                case "showTyres":
+                    key="showTyres";
+                    break;
+                case "show_iRating":
+                    key="show_iRating";
+                    break;
             }
-        })
-    }
-    socket.on('standingsZoomChanged',(zoom)=>{
-            var zoomRange = document.getElementById('zoomRange');
-            zoomRange.value = zoom;
-            zoomRange.previousElementSibling.innerHTML = 'Scale: ' + zoom;
-    });
-    function sliderChanged(slider){
-        socket.emit('standingsSliderChanged', slider.id,slider.checked);
-    }
+            var content =
+            {
+                type:"SETTINGS_CHANGED",
+                name:windowName,
+                key:key,
+                value:element.checked
+            }
+            window.parent.postMessage(content,"http://localhost:"+port)
+        }
     </script>
 </html>

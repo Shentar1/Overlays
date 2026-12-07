@@ -3,7 +3,6 @@
     <head>
         <title>Fuel Calculator Settings</title>
         <link rel="stylesheet" href="../stylesheets/style.css">
-        <script src ="../socket.io/socket.io.js"></script>
         <script src="../javascripts/dropDownOptions.js"></script>
     </head>
     <body>
@@ -16,10 +15,10 @@
             <table style="width:100%; table-layout: fixed; background-color: transparent;">
                 <tr>
                     <td>
-                        <button id="toggleFuelOverlay" class="toggleButton">Toggle Overlay</button>
+                        <button id="toggleFuelCalculatorOverlay" class="toggleButton">Toggle Overlay</button>
                     </td>
                     <td>
-                        <button type="button" id="lockFuelOverlay" class="toggleButton">Lock Overlay</button>
+                        <button type="button" id="lockFuelCalculatorOverlay" class="toggleButton">Lock Overlay</button>
                     </td>
                     <td class="zoomslidecontainer" style="column-span:2;">
                         <label for="zoomRange" style="text-align: left; width:80px; display:inline-block; padding-left: 10px;">Scale: 10</label>
@@ -63,10 +62,12 @@
         </div>
     </body>
     <script>
-        var socket = io(); 
-        socket.emit('getFuelOverlayStatus',(response)=>{
-            document.getElementById("link").innerHTML = "localhost:" + response.port + "/fuelCalculator"
-        });
+        let openfuelCalculatorOverlayButton;
+        let lockFuelCalculatorOverlayButton;
+        let headerFooterSelects;
+        let port;
+        let zoomSlider;
+        let windowName = "FuelCalculator"
         var selectOptions = document.getElementsByTagName('select');
         dropDownOptions.forEach(e => {
             for(var i = 0; i<selectOptions.length; i++){
@@ -76,65 +77,90 @@
                 selectOptions[i].add(option);
             }
         });
-        document.getElementById('toggleFuelOverlay').onclick = ()=>{
-            var openFuelOverlayButton = document.getElementById('toggleFuelOverlay')
-            socket.emit('OpenFuelCalculator');
-        }
-        document.getElementById('lockFuelOverlay').onclick = ()=> {
-            socket.emit("lockFuelOverlay")
-        }
-        document.getElementById('zoomRange').oninput = ()=>{
-            document.getElementById('zoomRange').previousElementSibling.innerHTML = 'Scale: ' + zoomRange.value;
-            socket.emit('fuelCalculatorZoomChanged',document.getElementById('zoomRange').value)
-        }
-        socket.on('fuelOverlayToggled',(open)=>{
-            var button = document.getElementById('toggleFuelOverlay')
-            if(open){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
+        openFuelCalculatorOverlayButton = document.getElementById("toggleFuelCalculatorOverlay");
+        lockFuelCalculatorOverlayButton = document.getElementById("lockFuelCalculatorOverlay");
+        headerFooterSelects = document.getElementsByTagName("select");
+        zoomSlider = document.getElementById("zoomRange");
+        linkDiv = document.getElementById("link");
+        linkDiv.textContent = window.location.origin + "/FuelCalculator";
+        window.addEventListener("message", (message)=>{
+            if(message.origin.includes("http://localhost:")){
+                switch(message.data.type){
+                    case "UPDATE_SETTINGS":
+                        let settings = message.data.settings;
+                        port = message.data.port
+                        if(settings.enabled){
+                            openFuelCalculatorOverlayButton.style.backgroundColor='#00B7FF';
+                        }else{
+                            openFuelCalculatorOverlayButton.style.backgroundColor='#111'
+                        }
+                        if(settings.locked){
+                            lockFuelCalculatorOverlayButton.style.backgroundColor='#00B7FF';
+                        }else{
+                            lockFuelCalculatorOverlayButton.style.backgroundColor="#111";
+                        }
+                        dropDownOptions.forEach(function (value, i){
+                            if(value == settings.header1){
+                                headerFooterSelects[0].selectedIndex = i
+                            }
+                            if(value == settings.header2){
+                                headerFooterSelects[1].selectedIndex = i
+                            }
+                            if(value == settings.header3){
+                                headerFooterSelects[2].selectedIndex = i
+                            }
+                            if(value == settings.footer1){
+                                headerFooterSelects[3].selectedIndex = i
+                            }
+                            if(value == settings.footer2){
+                                headerFooterSelects[4].selectedIndex = i
+                            }
+                            if(value == settings.footer3){
+                                headerFooterSelects[5].selectedIndex = i
+                            }
+                        })
+                        zoomSlider.value = settings.zoom;
+                        break;
+                }
             }
         })
-        socket.on('fuelOverlayLockStateChanged', (locked)=>{
-            var button = document.getElementById('lockFuelOverlay')
-            if(locked){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
+        window.parent.postMessage({type:"SETTINGS_READY",name:windowName},"*")
+        openFuelCalculatorOverlayButton.onclick = ()=>{
+            let content = {
+                type:'TOGGLE_OVERLAY',
+                name:windowName,
+                key:'enabled'
             }
-        })
-        socket.on('fuelCalculatorZoomChanged',(zoom)=>{
-            var zoomRange = document.getElementById('zoomRange');
-            zoomRange.value = zoom;
-            zoomRange.previousElementSibling.innerHTML = 'Scale: ' + zoom;
-            
-        });
-        socket.on('setFuelCalculatorSelects',(header1,header2,header3,footer1,footer2,footer3)=>{
-            var selects = document.getElementsByTagName('select');
-            dropDownOptions.forEach(function (value, i){
-                if(value == header1){
-                    selects[0].selectedIndex = i
-                }
-                if(value == header2){
-                    selects[1].selectedIndex = i
-                }
-                if(value == header3){
-                    selects[2].selectedIndex = i
-                }
-                if(value == footer1){
-                    selects[3].selectedIndex = i
-                }
-                if(value == footer2){
-                    selects[4].selectedIndex = i
-                }
-                if(value == footer3){
-                    selects[5].selectedIndex = i
-                }
-            })
-        })
-        
+            window.parent.postMessage(content,'http://localhost:' + port);
+        }
+        lockFuelCalculatorOverlayButton.onclick = ()=> {
+            let content = {
+                type:"LOCK_OVERLAY",
+                name: windowName,
+                key:"locked"
+            }
+            window.parent.postMessage(content, "http://localhost:"+port);
+        }
+        zoomSlider.oninput = ()=>{
+        zoomSlider.previousElementSibling.innerHTML = 'Scale: ' + zoomSlider.value;
+        var content =
+        {
+            type:"SETTINGS_CHANGED",
+            name:windowName,
+            key:"zoom",
+            value:zoomSlider.value
+        }
+        window.parent.postMessage(content,"http://localhost:"+port);
+        }
         function selectChanged(element){
-            socket.emit('fuelCalculatorSelectChanged', element.value, element.id);
+            var content =
+            {
+                type:"SETTINGS_CHANGED",
+                name:windowName,
+                key:element.id,
+                value:element.value
+            }
+        window.parent.postMessage(content,"http://localhost:"+port)
         }
     </script>
 </html>

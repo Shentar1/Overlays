@@ -1,12 +1,52 @@
+const {getCurrentWindow, Window} = window.__TAURI__.window;
+var windowName="InputTelemetry"
 var throttle = new Array(241);
 var brake = new Array(241);
 var clutch = new Array(241);
 var steering = new Array(241);
 var inputs = new Array();
 var layout;
-document.onreadystatechange = ()=>{
-    var body = document.getElementById('telemetryChart')
+document.onreadystatechange =async ()=>{
     if(document.readyState == 'complete'){
+        var body = document.getElementById('telemetryChart')
+        const mainWindow = await Window.getByLabel("main")
+        const currentWindow = await getCurrentWindow();
+        var dragTimer;
+        currentWindow.onMoved((position) =>{
+        clearTimeout(dragTimer);
+        dragTimer = setTimeout(async()=>{
+            let content =
+            {
+                name:windowName,
+                key:"x",
+                value:position.payload.x
+            };
+            currentWindow.emitTo("main", "SETTINGS_CHANGED",content);
+            content = {
+                name:windowName,
+                key:"y",
+                value:position.payload.y
+            }
+            currentWindow.emitTo("main", "SETTINGS_CHANGED", content);
+            }, 400);
+        })
+        document.addEventListener("mousedown", (e)=>{
+            e.preventDefault();
+            if(e.button === 0){
+                getCurrentWindow().startDragging();
+            }
+        })
+        currentWindow.listen("OVERLAY_SETTINGS", async (event)=>{
+            let settings = event.payload.settings;
+            throttle.length = settings.time * 60;
+            brake.length = settings.time * 60;
+            clutch.length = settings.time * 60;
+            steering.length = settings.time * 60;
+            layout.xaxis.range=[0,settings.time*60]
+            Plotly.redraw('telemetryChart');
+
+        });
+        currentWindow.emitTo("main", "OVERLAY_READY",windowName);
         var steeringTrace = {
             y:steering,
             mode:'lines',
@@ -72,13 +112,6 @@ document.onreadystatechange = ()=>{
             plot_bgcolor:'#000a',
             paper_bgcolor:'#0000'
         }
-        socket.emit('getInputTelemetrySettings',(callback)=>{
-            throttle.length = callback.time*60 + 1;
-            brake.length = callback.time*60 + 1;
-            clutch.length = callback.time*60 + 1;
-            steering.length = callback.time*60 + 1;
-            layout.xaxis.range = [0,callback.time*60]
-        })
         inputs = ([steeringTrace,clutchTrace,throttleTrace, brakeTrace]);
         var chart = Plotly.newPlot('telemetryChart', inputs,layout,{displayModeBar:false, staticPlot:true, responsive:true});
         socket.on('sentDriverInputs',(inputs)=>{
@@ -102,12 +135,4 @@ document.onreadystatechange = ()=>{
         })
         
     }
-    socket.on('changeInputTelemetryTimeRange', (time)=>{
-        throttle.length = time*60 + 1;
-        brake.length = time*60 + 1;
-        clutch.length = time*60 + 1;
-        steering.length = time*60 + 1;
-        layout.xaxis.range=[0,time*60]
-        Plotly.redraw('telemetryChart');
-    })
 }

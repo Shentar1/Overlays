@@ -2,12 +2,12 @@ extends layout
 
 block content
     script(src="javascripts/relative.js")
-    table(class="draggable", style="font-size: 4vw; width:100vw; height:49vw")
+    table(class="draggable", style="width:100vw;")
         div(id="header")
             div(style="display:none; width:33%",id="header1")
             div(style="display:none; width:33%",id="header2")
             div(style="display:none; width:33%",id="header3")
-        thead 
+        thead(style="height:28px") 
             th(style="width:7vw") Pos 
             th(style="width:11vw") #
             th(style="width:59vw") Name 

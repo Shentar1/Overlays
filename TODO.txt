@@ -1,5 +1,6 @@
 TODO:
     GENERAL: 
+        Switch to RUST/Tauri
         Allow font customization on all overlays
         Add credits, copyright, and contact information in the app
     RELATIVE:

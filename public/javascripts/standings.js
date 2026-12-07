@@ -1,3 +1,5 @@
+const {getCurrentWindow, Window} = window.__TAURI__.window;
+let windowName = "Standings";
 var rowsAhead;
 var rowsBehind;
 var showCarBrand;
@@ -8,9 +10,42 @@ let totalRows = 63;
 let visibleRows = Math.min(15, totalRows);
 let remainingRows = totalRows - visibleRows;
 let currentStartIndex = visibleRows;
-
-document.onreadystatechange = ()=>{
-    if(document.readyState == "complete"){
+document.onreadystatechange = async ()=>{
+    if(document.readyState == 'complete'){
+        const currentWindow = await getCurrentWindow();
+        var dragTimer;
+        currentWindow.onMoved((position) =>{
+            clearTimeout(dragTimer);
+            dragTimer = setTimeout(async()=>{
+            let content =
+            {
+                name:windowName,
+                key:"x",
+                value:position.payload.x
+            };
+            currentWindow.emitTo("main","SETTINGS_CHANGED",content);
+            content = {
+                name:windowName,
+                key:"y",
+                value:position.payload.y
+            }
+            currentWindow.emitTo("main","SETTINGS_CHANGED", content);
+            }, 400);
+        })
+        document.addEventListener("mousedown", (e)=>{
+            e.preventDefault();
+            if(e.button === 0){
+                currentWindow.startDragging();
+            }
+        })
+        currentWindow.listen("OVERLAY_SETTINGS", async (event)=>{
+            let settings = event.payload.settings;
+            console.log(event)
+            showCarBrand = settings.showCarBrand;
+            show_iRating = settings.show_iRating;
+            showTyres = settings.showTyres;
+        })
+        currentWindow.emitTo("main","OVERLAY_READY",windowName);
         let body = document.getElementById('table');
         let table = document.getElementsByTagName('table')[0];
         let pos = document.getElementsByClassName('pos');
@@ -31,15 +66,6 @@ document.onreadystatechange = ()=>{
         for(let i = 0; i<63; i++){
             addTableRow(table,body);
         }
-        socket.emit('getStandingsSettings',(response)=>{
-            if(response.status == "ok"){
-                rowsAhead = response.rowsAhead;
-                rowsBehind = response.rowsBehind;
-                showCarBrand = response.showCarBrand;
-                show_iRating = response.show_iRating;
-                showTyres = response.showTyres;
-            }
-        });
         socket.on('sentStandingsData', (standingsData, playerCarId)=>{
             var playerIndex;
             for(var i=0; i<standingsData.length; i++){
@@ -205,32 +231,6 @@ document.onreadystatechange = ()=>{
             lapsHeader.style.display = 'none';
             timeHeader.style.display = 'none';
         });
-        socket.on('standingsTableSize',(a,b)=>{
-            initializeTable(document.getElementById('table'),a,b);
-            rowsAhead = a;
-            rowsBehind = b;
-        })
-        socket.on('standingsSliderChanged',(id, checked)=>{
-            switch(id){
-                case 'show_iRating':
-                    show_iRating = checked;
-                    break;
-                case 'showTyres':
-                    showTyres = checked;
-                    break;
-                case 'showBranding':
-                    showCarBrand = checked;
-                    break;
-            }
-        })
-        socket.on('standingsSelectChangedDiv',(value,id)=>{
-            if(value !='-none-'){
-                document.getElementById(id).style.display = 'table-cell';
-                document.getElementById(id).innerHTML = value;
-            }else{
-                document.getElementById(id).style.display = 'none';
-            }
-        })
         
         // Add CSS for animations
         const style = document.createElement('style');

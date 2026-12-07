@@ -1,13 +1,8 @@
-const events =require('events');
-const e = require('express');
-const emitter = events.EventEmitter
 const sdk = require("node-irsdk-mjo");
 const iRacing = sdk.init({telemetryUpdateInterval:1000/60, sessionInfoUpdateInterval:1000/60});
 const manufacturer = require('./public/javascripts/manufacturers.js');
-const { session } = require('electron');
 const fs = require('fs');
 var dropDownOptionsMapping
-var IrSdkConsts = require("node-irsdk-mjo").getInstance().Consts;
 var previousSurface;
 var Lap = -1;
 var EnterExitReset = 0;
@@ -23,7 +18,6 @@ var maxRefill;
 var avgFuelPerLap;
 var avgFuelLapsRemaining;
 var avgRefill;
-var carIdxPlayer;
 var playerLapsRemaining;
 var carIdxLeader;
 var leaderLapTime;

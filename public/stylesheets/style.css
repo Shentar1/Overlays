@@ -2,7 +2,7 @@ body {
   overflow: hidden;
   margin:0px;
   padding: 0px;
-  font: 18px "Lucida Grande", Helvetica, Arial, sans-serif;
+  font: 17px "Lucida Grande", Helvetica, Arial, sans-serif;
 }
 .preview{
   display: block;
@@ -42,6 +42,9 @@ th{
 td{
   text-wrap: nowrap;
   text-overflow:ellipsis;
+  padding:0px;
+  padding-right:2px;
+  margin-right:2px
 }
 tr:nth-child(even),thead{
   background-color: #00000088;

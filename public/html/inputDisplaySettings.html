@@ -14,10 +14,10 @@
         <table style="width:100%; table-layout: fixed; background-color: transparent;">
             <tr>
                 <td>
-                    <button id="toggleInputDisplay" class="toggleButton">Toggle Overlay</button>
+                    <button id="toggleInputDisplayOverlay" class="toggleButton">Toggle Overlay</button>
                 </td>
                 <td>
-                    <button type="button" id="lockInputDisplay" class="toggleButton">Lock Overlay</button>
+                    <button type="button" id="lockInputDisplayOverlay" class="toggleButton">Lock Overlay</button>
                 </td>
                 <td class="zoomslidecontainer" style="column-span:2;">
                     <label for="zoomRange" style="text-align: left; width:80px; display:inline-block; padding-left: 10px;">Scale: 10</label>
@@ -33,46 +33,59 @@
     </div>
 </body>
 <script>
-    var socket = io(); 
-    socket.emit('getInputOverlayStatus',(callback)=>{
-        if(callback.enabled){
-            document.getElementById('toggleInputDisplay').style.backgroundColor='#00B7FF'
-        }
-        if(callback.locked){
-            document.getElementById('lockInputDisplay').style.backgroundColor='#00B7FF'
-        }
-        document.getElementById('zoomRange').value = callback.zoom;
-        document.getElementById('zoomRange').previousElementSibling.innerHTML = 'Scale: ' + callback.zoom;
-        document.getElementById("link").innerHTML = "localhost:"+ callback.port+"/inputDisplay"
-    });
-    document.getElementById('toggleInputDisplay').onclick = ()=>{
-        socket.emit('openInputDisplay',(callback)=>{
-            var button = document.getElementById('toggleInputDisplay')
-            if(callback.enabled){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
-            }
-        });
-    }
-    document.getElementById('zoomRange').oninput = ()=>{
-            document.getElementById('zoomRange').previousElementSibling.innerHTML = 'Scale: ' + zoomRange.value;
-            socket.emit('inputDisplayZoomChanged',document.getElementById('zoomRange').value)
-    }
-    document.getElementById('lockInputDisplay').onclick = ()=> {
-        socket.emit("lockInputDisplay",(callback)=>{
-            var button = document.getElementById('lockInputDisplay')
-            if(callback.locked){
-                button.style.backgroundColor = '#00B7FF';
-            }else{
-                button.style.backgroundColor = '#111f';
+        let windowName ="InputDisplay";;
+        openInputDisplayOverlayButton = document.getElementById("toggleInputDisplayOverlay");
+        lockInputDisplayOverlayButton = document.getElementById("lockInputDisplayOverlay");
+        zoomSlider = document.getElementById("zoomRange");
+        linkDiv = document.getElementById("link");
+        linkDiv.textContent = window.location.origin + "/InputDisplay";
+        window.addEventListener("message", (message)=>{
+            if(message.origin.includes("http://localhost:")){
+                switch(message.data.type){
+                    case "UPDATE_SETTINGS":
+                        let settings = message.data.settings;
+                        port = message.data.port
+                        if(settings.enabled){
+                            openInputDisplayOverlayButton.style.backgroundColor='#00B7FF';
+                        }else{
+                            openInputDisplayOverlayButton.style.backgroundColor='#111'
+                        }
+                        if(settings.locked){
+                            lockInputDisplayOverlayButton.style.backgroundColor='#00B7FF';
+                        }else{
+                            lockInputDisplayOverlayButton.style.backgroundColor="#111";
+                        }
+                        zoomSlider.value = settings.zoom;
+                        break;
+                }
             }
         })
-    }
-    socket.on('inputDisplayZoomChanged',(zoom)=>{
-            var zoomRange = document.getElementById('zoomRange');
-            zoomRange.value = zoom;
-            zoomRange.previousElementSibling.innerHTML = 'Scale: ' + zoom;
-            
-    });
+        window.parent.postMessage({type:"SETTINGS_READY",name:windowName},"*")
+        openInputDisplayOverlayButton.onclick = ()=>{
+            let content = {
+                type:'TOGGLE_OVERLAY',
+                name:windowName,
+                key:'enabled'
+            }
+            window.parent.postMessage(content,'http://localhost:' + port);
+        }
+        lockInputDisplayOverlayButton.onclick = ()=> {
+            let content = {
+                type:"LOCK_OVERLAY",
+                name: windowName,
+                key:"locked"
+            }
+            window.parent.postMessage(content, "http://localhost:"+port);
+        }
+        zoomSlider.oninput = ()=>{
+        zoomSlider.previousElementSibling.innerHTML = 'Scale: ' + zoomRange.value;
+        var content =
+        {
+            type:"SETTINGS_CHANGED",
+            name:windowName,
+            key:"zoom",
+            value:zoomSlider.value
+        }
+        window.parent.postMessage(content,"http://localhost:"+port);
+        }
 </script>

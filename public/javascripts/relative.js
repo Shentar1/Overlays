@@ -1,26 +1,54 @@
+const {getCurrentWindow, Window} = window.__TAURI__.window;
 var rowsAhead;
 var rowsBehind;
 var showCarBrand;
 var show_iRating;
 var showTyres;
-
-document.onreadystatechange = ()=>{
+var windowName = "Relative"
+document.onreadystatechange = async()=>{
     if(document.readyState == "complete"){
+        const currentWindow = await getCurrentWindow();
         var table = document.getElementById('table');
-        socket.emit('getRelativeSettings');
         var header1 = document.getElementById('header1');
         var header2 = document.getElementById('header2');
         var header3 = document.getElementById('header3');
         var footer1 = document.getElementById('footer1');
         var footer2 = document.getElementById('footer2');
         var footer3 = document.getElementById('footer3');
-        socket.on("initializeRelativeWindow", (settings)=>{
+        var dragTimer;
+        currentWindow.onMoved((position) =>{
+            clearTimeout(dragTimer);
+            dragTimer = setTimeout(async()=>{
+            
+            let content =
+            {
+                name:windowName,
+                key:"x",
+                value:position.payload.x
+            };
+            currentWindow.emitTo("main", "SETTINGS_CHANGED",content);
+            content = {
+                name:windowName,
+                key:"y",
+                value:position.payload.y
+            }
+            currentWindow.emitTo("main", "SETTINGS_CHANGED", content);
+            }, 400);
+        })
+        document.addEventListener("mousedown", (e)=>{
+            e.preventDefault();
+            if(e.button === 0){
+                getCurrentWindow().startDragging();
+            }
+        })
+        currentWindow.listen("OVERLAY_SETTINGS", async (event)=>{
+            let settings = event.payload.settings;
+            showCarBrand = settings.showCarBrand;
+            show_iRating = settings.show_iRating;
+            showTyres = settings.showTyres;
             rowsAhead = settings.rowsAhead;
             rowsBehind = settings.rowsBehind;
-            showCarBrand = settings.showCarBrand;
-            showTyres = settings.showTyres;
-            show_iRating = settings.show_iRating;
-            zoom = settings.zoom;
+            zoom = settings.zoom
             if(settings.header1 != "-none-"){
                 header1.style.display = 'table-cell';
                 header1.innerHTML = settings.header1
@@ -45,14 +73,10 @@ document.onreadystatechange = ()=>{
                 footer3.style.display = 'table-cell';
                 footer3.innerHTML = settings.footer3
             }
-            initializeTable(table,rowsAhead,rowsBehind);
-            
-            document.body.style.scale = zoom/10;
-            document.body.style.transformOrigin = "0 0"
-            for(var i = 0; i<document.body.children.length; i++){
-                document.body.children[i].style.transformOrigin = "0 0"
-            }
-        });
+            await initializeTable(table, rowsAhead,rowsBehind)
+        })
+        currentWindow.emitTo("main", "OVERLAY_READY",windowName);
+
         socket.on('sentRelativeHeaderData',(header1,header2,header3,footer1,footer2,footer3)=>{
             var a = new Array()
             a.push([document.getElementById('header1'),header1])
@@ -106,7 +130,7 @@ document.onreadystatechange = ()=>{
                     }
                     table.rows[i+(rowsAhead)].cells[2].children[0].src = manufacturer;
                     table.rows[i+(rowsAhead)].cells[2].children[6].innerHTML = name;
-                    table.rows[i+(rowsAhead)].cells[2].children[6].style.display = 'inline-block';
+                    table.rows[i+(rowsAhead)].cells[2].children[6].style.display = 'block';
                     table.rows[i+(rowsAhead)].cells[2].children[7].innerHTML = iRating;
                     table.rows[i +(rowsAhead)].cells[1].innerHTML = number;
                     if(carClassColor != "#ffffffAA"){
@@ -149,123 +173,96 @@ document.onreadystatechange = ()=>{
                 }
             }
         });
-        socket.on('relativeTableSize',(a,b)=>{
-            initializeTable(document.getElementById('table'),a,b);
-            rowsAhead = a;
-            rowsBehind = b;
-        })
-        socket.on('relativeSliderChanged',(id, checked)=>{
-            switch(id){
-                case 'show_iRating':
-                    show_iRating = checked;
-                    break;
-                case 'showTyres':
-                    showTyres = checked;
-                    break;
-                case 'showBranding':
-                    showCarBrand = checked;
-                    break;
-            }
-        })
-        socket.on('relativeSelectChangedDiv',(value,id)=>{
-            if(value !='-none-'){
-                document.getElementById(id).style.display = 'table-cell';
-                document.getElementById(id).innerHTML = value;
-            }else{
-                document.getElementById(id).style.display = 'none';
-            }
-        })
     }
 }
-function initializeTable(t, ra, rb) {
+async function initializeTable(t, ra, rb) {
     t.innerHTML = "";
     for (var i = 0; i < ra + rb + 1; i++) {
-        tr = t.insertRow();
-        tr.style.height = '5vw';
+        let tr = t.insertRow();
+        tr.style.height = '28px';
         td1 = tr.insertCell();
         td1.style.textAlign = 'center';
         td1.style.width='6';
-        td2 = tr.insertCell();
+        let td2 = tr.insertCell();
         td2.style.textAlign = 'center';
         td2.style.width='11vw';
-        td3 = tr.insertCell();
+        let td3 = tr.insertCell();
 
         var soft = document.createElement('img');
         soft.src='images/soft.png';
-        soft.style.height='4vw';
-        soft.style.width='4vw';
+        soft.style.height='20px';
+        soft.style.width='20px';
         soft.style.verticalAlign = 'text-top';
         soft.style.paddingRight = '5px';
-        soft.style.paddingTop = '1px';
+        soft.style.paddingTop = '0px';
         soft.style.display = "none";
 
         var medium = document.createElement('img');
         medium.src='images/medium.png';
-        medium.style.height='4vw';
-        medium.style.width='4vw';
+        medium.style.height='20px';
+        medium.style.width='20px';
         medium.style.verticalAlign = 'text-top';
         medium.style.paddingRight = '5px';
-        medium.style.paddingTop = '1px';
+        medium.style.paddingTop = '0px';
         medium.style.display = "none";
 
 
         var hard = document.createElement('img');
         hard.src='images/hard.png';
-        hard.style.height='4vw';
-        hard.style.width='4vw';
+        hard.style.height='20px';
+        hard.style.width='20px';
         hard.style.verticalAlign = 'text-top';
         hard.style.paddingRight = '5px';
-        hard.style.paddingTop = '1px';
+        hard.style.paddingTop = '0px';
         hard.style.display = "none";
 
 
         var inter = document.createElement('img');
         inter.src='images/inter.png';
-        inter.style.height='4vw';
-        inter.style.width='4vw';
+        inter.style.height='20px';
+        inter.style.width='20px';
         inter.style.verticalAlign = 'text-top';
         inter.style.paddingRight = '5px';
-        inter.style.paddingTop = '1px';
+        inter.style.paddingTop = '0px';
         inter.style.display = "none";
 
 
         var wet = document.createElement('img');
         wet.src='images/wet.png';
-        wet.style.height='4vw';
-        wet.style.width='4vw';
+        wet.style.height='20px';
+        wet.style.width='20px';
         wet.style.verticalAlign = 'text-top';
         wet.style.paddingRight = '5px';
-        wet.style.paddingTop = '1px';
+        wet.style.paddingTop = '0px';
         wet.style.display = "none";
         
         var manufacturerImg = document.createElement('img');
-        manufacturerImg.style.height='4vw';
-        manufacturerImg.style.width='4vw';
+        manufacturerImg.style.height='20px';
+        manufacturerImg.style.width='20px';
         manufacturerImg.style.verticalAlign = 'text-top';
-        manufacturerImg.style.paddingTop = '1px';
+        manufacturerImg.style.paddingTop = '0px';
         manufacturerImg.style.paddingRight = '5px';
         manufacturerImg.style.display = 'none';
 
         var nameDiv = document.createElement('div');
-        nameDiv.style.display='inline-block';
-        nameDiv.style.flexGrow=1;
+        nameDiv.style.textAlign='left'
         nameDiv.style.overflow='hidden';
         nameDiv.style.textOverflow='ellipsis';
         nameDiv.style.whiteSpace='nowrap';
         nameDiv.style.paddingRight = '5px';
-        nameDiv.style.paddingTop = '1px';
+        nameDiv.style.paddingTop = '0px';
         nameDiv.style.width = '37vw';
 
         var iRatingDiv = document.createElement('div');
         iRatingDiv.style.display = 'none';
         iRatingDiv.style.width = '9vw';
-        iRatingDiv.style.height = '4vw';
+        iRatingDiv.style.height = '18px';
         iRatingDiv.style.marginTop = '2px';
         iRatingDiv.style.backgroundColor = '#FFFA';
         iRatingDiv.style.borderRadius = '2px';
         iRatingDiv.style.color = 'black';
         iRatingDiv.style.textAlign = 'center'
-        iRatingDiv.style.fontSize = '3vw';
+        iRatingDiv.style.fontSize = '16px';
         
         
 
@@ -279,10 +276,10 @@ function initializeTable(t, ra, rb) {
         td3.appendChild(iRatingDiv);
 
         td3.style.width = '55vw';
+        td3.style.textAlign = "left"
         td3.style.overflow ='hidden';
-        td3.style.display = 'flex';
 
-        td4 = tr.insertCell();
+        let td4 = tr.insertCell();
         td4.style.textAlign = 'center';
         td4.style.width='22vw';
     }
