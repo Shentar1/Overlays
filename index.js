@@ -12,7 +12,7 @@ const relativeRouter = require('./routes/relative');
 const inputDisplayRouter = require('./routes/inputDisplay');
 const inputTelemetryRouter = require('./routes/inputTelemetry');
 const standingsRouter = require('./routes/standings');
-//const iRacingTelemetry = require('./iRacingTelemetry');
+const iRacingTelemetry = require('./iRacingTelemetry');
 const LOCAL_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1',"localhost"]);
 
 function requireLocalClient(req, res, next) {

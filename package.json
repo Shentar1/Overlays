@@ -23,10 +23,10 @@
     "morgan": "~1.9.1",
     "plotly.js-dist": "^2.33.0",
     "socket.io": "^4.7.5",
-    "socket.io-client": "^4.8.4"
+    "socket.io-client": "^4.8.4",
+    "node-irsdk-mjo": "^1.0.1"
   },
   "optionalDependencies": {
-    "node-irsdk-mjo": "^1.0.1"
   },
   "build": {
     "appId": "iRacingOverlay",

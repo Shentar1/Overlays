@@ -179,7 +179,7 @@ function calculateFuel(){
     previousSurface = iRacing.telemetry.values.PlayerTrackSurface;
     //add new lap to the array of fuel per lap values
     if(iRacing.telemetry.values.LapCompleted != Lap && iRacing.telemetry.values.LapCompleted >=0 && EnterExitReset ==2){
-        if(!cautionLap || !voidFirstLap){
+        if(!cautionLap && !voidFirstLap){
             !isNaN(lapStartFuel - fuel)? lapFuel.push(lapStartFuel - fuel):0;
             //set the fuel level at the start of the new lap
             lapStartFuel = iRacing.telemetry.values.FuelLevel;

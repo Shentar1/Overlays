@@ -105,11 +105,11 @@ getCurrentWindow().onCloseRequested(async (event)=>{
     if(!pathExists){
       await mkdir(path,{baseDir: BaseDirectory.AppData, recursive:true});
     }
-    writeTextFile(await join(path,"settings.json"),JSON.stringify([relativeSettings, 
+    await writeTextFile(await join(path,"settings.json"),JSON.stringify([relativeSettings, 
       fuelCalculatorSettings, 
       inputDisplaySettings, 
       inputTelemetrySettings, 
-      standingsSettings]))
+      standingsSettings],null,4))
   } catch (error) {
     console.log();
   }
@@ -193,7 +193,7 @@ document.onreadystatechange = async ()=>{
                     existingWindow.setIgnoreCursorEvents(!oldStatus)
                   }
                     updateSettings(data.name,"locked",!oldStatus);
-                  content = getSettings(data.name,content);
+                  content = await getSettings(data.name,content);
                   postMessageToFrame(content)
                   break;
                 case "SETTINGS_READY":
