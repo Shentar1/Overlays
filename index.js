@@ -95,6 +95,27 @@ io.on('connection',(socket)=>{
       socket.emit('sentRelativeHeaderData',relativeSettings.header1,relativeSettings.header2,relativeSettings.header3,relativeSettings.footer1,relativeSettings.footer2,relativeSettings.footer3)
     }
   },1000/60)
+}else{
+  setInterval(async ()=>{
+    try{
+      socket.emit("sentFuelData", iRacingTelemetry.FuelData())
+        if(iRacingTelemetry.dropDownOptionsMapping() != undefined){
+          socket.emit('sentFuelCalculatorHeaderData',iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.header1),iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.header2),iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.header3),iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.footer1),iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.footer2),iRacingTelemetry.dropDownOptionsMapping().get(fuelCalculatorSettings.footer3))
+        }
+        
+        var relativeData = iRacingTelemetry.RelativeData();
+        var relativeValues = relativeData['relativeData'];
+        var playerId = relativeData['playerId'];
+        socket.emit('sentRelativeData', relativeValues, playerId);
+        if(iRacingTelemetry.dropDownOptionsMapping() != undefined){
+          socket.emit('sentRelativeHeaderData',iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.header1),iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.header2),iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.header3),iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.footer1),iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.footer2),iRacingTelemetry.dropDownOptionsMapping().get(relativeSettings.footer3))
+        }
+        socket.emit("sentDriverInputs",iRacingTelemetry.driverInputs());
+        socket.emit('sentStandingsData',iRacingTelemetry.calculateStandings());
+    }catch(e){
+      
+    }
+  },1000/60)
 }
 });
     

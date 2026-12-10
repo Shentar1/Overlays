@@ -180,7 +180,7 @@ async function initializeTable(t, ra, rb) {
     for (var i = 0; i < ra + rb + 1; i++) {
         let tr = t.insertRow();
         tr.style.height = '28px';
-        td1 = tr.insertCell();
+        let td1 = tr.insertCell();
         td1.style.textAlign = 'center';
         td1.style.width='6';
         let td2 = tr.insertCell();

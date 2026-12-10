@@ -1,7 +1,12 @@
-const sdk = require("node-irsdk-mjo");
-const iRacing = sdk.init({telemetryUpdateInterval:1000/60, sessionInfoUpdateInterval:1000/60});
+const {IRacingSDK} = require("irsdk-node");
+const {EventEmitter} = require("events");
+const sdk = new IRacingSDK({autoEnableTelemetry:true});
+const poll_ms = Math.floor(1000/60);
+const iRacing = new EventEmitter();
+//const iRacing = sdk.init({telemetryUpdateInterval:1000/60, sessionInfoUpdateInterval:1000});
 const manufacturer = require('./public/javascripts/manufacturers.js');
-const fs = require('fs');
+//const fs = require('fs');
+//const { EventEmitter } = require("stream");
 var dropDownOptionsMapping
 var previousSurface;
 var Lap = -1;
@@ -46,11 +51,119 @@ var isRunning;
 var timer;
 var _isInGarage;
 var tracks;
-
+var carIdxPlayer;
+let isConnected = false;
+async function beginPolling(){
+    try{setInterval(async () =>{
+        if(process.platform !== "win32"){
+            let currentFuel = Math.random()*120;
+            let minFuelLapsRemaining = currentFuel/2.4;
+            let maxFuelLapsRemaining = currentFuel/2.7;
+            let avgFuelLapsRemaining = currentFuel/2.5;
+            fuelData = {
+            'currentFuel': currentFuel,
+            'minFuelPerLap': 2.4,
+            'minFuelLapsRemaining': minFuelLapsRemaining,
+            'minRefill':0,
+            'maxFuelPerLap': 2.7,
+            'maxFuelLapsRemaining': maxFuelLapsRemaining,
+            'maxRefill': 0,
+            'avgFuelPerLap': 2.5,
+            'avgFuelLapsRemaining': avgFuelLapsRemaining,
+            'avgRefill': 0
+            }
+            relativeData = {"relativeData":[
+                {
+                'carIdxName': {
+                    'name':"Shentar1",
+                    'id':1,
+                    'number':1,
+                    'iRating':1500,
+                },
+                'carIdxPosition': 1,
+                'relativePosition':(Math.random()*25).toFixed(2),
+                'lapAhead':false,
+                'lapBehind':false,
+                'carClassColor':"white",
+                'tyreType': 0,
+            },
+            {
+                'carIdxName': {
+                    'name':"Shentar2",
+                    'id':2,
+                    'number':2,
+                    'iRating':1600,
+                },
+                'carIdxPosition': 2,
+                'relativePosition':0,
+                'lapAhead':false,
+                'lapBehind':false,
+                'carClassColor':"white",
+                'tyreType': 0,
+            },{
+                'carIdxName': {
+                    'name':"Shentar3",
+                    'id':3,
+                    'number':3,
+                    'iRating':1400,
+                },
+                'carIdxPosition': 1,
+                'relativePosition':(Math.random()*-25).toFixed(2),
+                'lapAhead':false,
+                'lapBehind':false,
+                'carClassColor':"white",
+                'tyreType': 0,
+                }], "playerId":2
+            };
+            driverInputs = {
+                throttle: Math.random(),
+                brake: Math.random(),
+                clutch: 1-Math.random(),
+                steeringPct: (Math.random()) + .5,
+                steeringRaw:(Math.random()*480),
+                speed:Math.random()*300,
+                gear:Math.ceil(Math.random()*6)
+            }
+        }
+        else{
+            if (!isConnected){
+                if(await IRacingSDK.IsSimRunning()){
+                    sdk.startSDK();
+                    isConnected=true;
+                    iRacing.emit("Connected");
+                }
+            return;
+            }
+            if(sdk.waitForData(poll_ms)){
+                const telemetry = sdk.getTelemetry();
+                const session = sdk.getSessionData()
+                iRacing["sessionInfo"] = {data:session};
+                iRacing["telemetry"] = {values:telemetry};
+                if(telemetry){
+                    iRacing.emit("Telemetry", {values:telemetry})
+                }
+                if(session){
+                    iRacing.emit("SessionInfo", {values:session});
+                }
+                iRacing.emit("update", {telemetry,session})
+            }else if(!(await IRacingSDK.IsSimRunning())){
+                sdk.stopSDK();
+                isConnected = false;
+                iRacing.telemetry = null;
+                iRacing.sessionInfo = null;
+                iRacing.emit("Disconnected");
+            }
+        }
+    },poll_ms);}
+    catch(e){
+        console.log(e)
+    }
+}
+beginPolling();
 iRacing.on('Connected',()=>{
     isRunning = true;
     try{
-        tracks = JSON.parse(fs.readFileSync('./public/javascripts/trackInfo.json'));
+        //tracks = JSON.parse(fs.readFileSync('./public/javascripts/trackInfo.json'));
     }catch(err){
         console.log(err);
     }
@@ -92,6 +205,7 @@ iRacing.on("update",()=>{
         console.log(err);
     }
 })
+
 iRacing.on('Disconnected',()=>{
     fuelData = undefined;
     relativeData = undefined;
@@ -164,7 +278,7 @@ function calculateFuel(){
         }
     }    
     //player car index
-    carIdxPlayer = iRacing.telemetry.values.PlayerCarIdx;
+    let carIdxPlayer = iRacing.telemetry.values.PlayerCarIdx;
 
     EnterExitReset = iRacing.telemetry.values.EnterExitReset;
     if(previousSurface == 'InPitStall' && iRacing.telemetry.values.PlayerTrackSurface != previousSurface){
@@ -385,7 +499,7 @@ function calculateStandings(){
 }
 function calculateRelative(){
     //binding of various car ids, positions, and instantiation of new arrays for relative positioning.
-    var carIdxPlayer = iRacing.sessionInfo.data.DriverInfo.DriverCarIdx;
+    carIdxPlayer = iRacing.sessionInfo.data.DriverInfo.DriverCarIdx;
     var carIdxEstTime = iRacing.telemetry.values.CarIdxEstTime;
     var carIdxLapDistPct = iRacing.telemetry.values.CarIdxLapDistPct;
     var allDrivers = iRacing.sessionInfo.data.DriverInfo.Drivers;

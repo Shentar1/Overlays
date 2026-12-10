@@ -302,7 +302,7 @@ function addTableRow(table,body){
             td.style.position = 'relative';
             compounds.forEach(compound => {
                 let img = document.createElement('img');
-                img.src = `../images/tires/${compound}.png`;
+                img.src = `../images/Tires/${compound}.png`;
                 img.style.height = '3vw';
                 img.style.display = 'none';
                 img.style.position = 'absolute';
